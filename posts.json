@@ -1,0 +1,18 @@
+---
+layout: null
+---
+{%- comment -%} GitHub fills this list in by itself every time a post is added. {%- endcomment -%}
+[
+{%- for p in site.pages -%}
+{%- assign dir = p.path | slice: 0, 6 -%}
+{%- if dir == "posts/" and p.path contains ".md" -%}
+{"file":{{ p.path | jsonify }},"title":{{ p.title | jsonify }},"date":{{ p.date | jsonify }},"author":{{ p.author | jsonify }}},
+{%- endif -%}
+{%- endfor -%}
+{%- for f in site.static_files -%}
+{%- assign dir = f.path | slice: 0, 7 -%}
+{%- if dir == "/posts/" and f.extname == ".md" -%}
+{"file":{{ f.path | remove_first: "/" | jsonify }}},
+{%- endif -%}
+{%- endfor -%}
+null]

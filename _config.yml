@@ -1,0 +1,5 @@
+# Settings for GitHub Pages. No need to touch this file.
+# The line below stops GitHub from turning the .md posts into web pages,
+# because the terminal draws them itself.
+markdown_ext: "not-used"
+exclude: [README.md]
