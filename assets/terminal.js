@@ -1,22 +1,22 @@
 (() => {
   const { CONFIG, GLYPHS, CRT, Markdown } = window;
   const COLS = 72, ROWS = 26;
-
+ 
   const text = document.getElementById("text");
   const keys = document.getElementById("keys");
   const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
-
+ 
   /* ---------- drawing: a grid of characters ---------- */
-
+ 
   let grid;
-
+ 
   const known = (ch) => {
     const n = ch.codePointAt(0);
     return GLYPHS.ranges.some(([a, b]) => n >= a && n <= b);
   };
   // Emoji and other characters the font lacks would break the columns.
   const safeText = (text) => [...String(text).normalize("NFC").replace(/[\u200d\ufe0f]/g, "")].map((ch) => (ch === "\n" || known(ch) ? ch : "?")).join("");
-
+ 
   const clear = () => { grid = Array.from({ length: ROWS }, () => Array.from({ length: COLS }, () => [" ", "n"])); };
   function putCells(x, y, cells) {
     cells.forEach(([ch, color], i) => { if (grid[y] && x + i >= 0 && x + i < COLS) grid[y][x + i] = [known(ch) ? ch : "?", color]; });
@@ -24,19 +24,19 @@
   const put = (x, y, text, color = "n") => putCells(x, y, [...safeText(text)].map((ch) => [ch, color]));
   const center = (y, text, color) => put(Math.floor((COLS - [...text].length) / 2), y, text, color);
   const fit = (text, n) => { const t = [...safeText(text)]; return (t.length > n ? [...t.slice(0, n - 1), "…"] : t).join("").padEnd(n); };
-
+ 
   function flush() {
     CRT.render(grid);
     text.textContent = grid.map((row) => row.map((c) => c[0]).join("")).join("\n");
   }
-
+ 
   function box(x, y, w, h, color = "b", chars = "┌─┐│└┘") {
     const [tl, hz, tr, vt, bl, br] = chars;
     put(x, y, tl + hz.repeat(w - 2) + tr, color);
     for (let i = 1; i < h - 1; i++) { put(x, y + i, vt, color); put(x + w - 1, y + i, vt, color); }
     put(x, y + h - 1, bl + hz.repeat(w - 2) + br, color);
   }
-
+ 
   // The title, drawn with the pixels of the font itself. Two of them fit in
   // one character, and the lower part fades with the old shading blocks.
   function logo(y) {
@@ -55,7 +55,7 @@
       x += width + 1;
     }
   }
-
+ 
   function hints(list) {
     const width = list.reduce((n, [key, label]) => n + key.length + label.length + 3, list.length - 1);
     let x = Math.floor((COLS - width) / 2);
@@ -67,7 +67,7 @@
       x += key.length + label.length + 4;
     }
   }
-
+ 
   function header(left, right) {
     box(0, 0, COLS, 3);
     const name = `${CONFIG.title} v${CONFIG.version}`;
@@ -77,15 +77,15 @@
     put(COLS - 2 - right.length, 1, right, "g");
     box(0, 3, COLS, ROWS - 3);
   }
-
+ 
   /* ---------- the screens ---------- */
-
+ 
   let view;            // { draw(), key(name), char(ch) }
   let user = null;
   let posts = [];
   const draw = () => { clear(); view.draw(); flush(); };
   const show = (next) => { view = next; draw(); };
-
+ 
   function bootView() {
     const checks = [
       ["CORE MEMORY", "640K"], ["I/O VECTORS", ""], ["CONSOLE DRIVERS", "VGA"],
@@ -112,7 +112,7 @@
     })();
     return me;
   }
-
+ 
   function loginView() {
     let name = "", pass = "", field = 0, message = null, busy = false;
     const MAX = 20;
@@ -148,14 +148,14 @@
         put(32, 15, "*".repeat(pass.length), "g");
         if (!busy) put(32 + (field ? pass : name).length, 14 + field, "_", "cur");
         if (message) center(20, message[0], message[1]);
-        hints([["Enter", "Accept"], ["Tab", "Switch field"], ["Bksp", "Delete"]]);
+        hints([["Enter", "Accept"], ["↑↓", "Switch field"], ["Bksp", "Delete"]]);
       },
       key(k) {
         if (busy) return;
         if (k === "Enter") {
           if (field === 0) { if (name.trim()) field = 1; }
           else { submit(); return; }
-        } else if (k === "Tab" || k === "Up" || k === "Down") field = 1 - field;
+        } else if (k === "Up" || k === "Down") field = 1 - field;
         else if (k === "Backspace") { if (field) pass = pass.slice(0, -1); else name = name.slice(0, -1); }
         else if (k === "Escape") { name = pass = ""; field = 0; }
         draw();
@@ -168,13 +168,13 @@
       },
     };
   }
-
+ 
   function logout() {
     user = null; posts = [];
     sessionStorage.removeItem("user");
     show(loginView());
   }
-
+ 
   let loadFailed = false;
   async function loadPosts() {
     const get = async (url) => {
@@ -208,7 +208,7 @@
       loadFailed = true;
     }
   }
-
+ 
   function listView(selected = 0) {
     const TOP = 14, PAGE = 8;
     let typed = "";
@@ -261,7 +261,7 @@
       },
     };
   }
-
+ 
   function readView(index) {
     const TOP = 4, HEIGHT = ROWS - 5, WIDTH = COLS - 6;
     const post = posts[index];
@@ -307,19 +307,21 @@
       },
     };
   }
-
+ 
   /* ---------- keyboard ---------- */
-
+ 
   // The key codes are a fallback for the browser inside Second Life.
   const NAMES = {
     ArrowUp: "Up", ArrowDown: "Down", ArrowLeft: "Left", ArrowRight: "Right", PageUp: "PageUp", PageDown: "PageDown",
-    Home: "Home", End: "End", Enter: "Enter", Tab: "Tab", Backspace: "Backspace", Escape: "Escape",
-    38: "Up", 40: "Down", 37: "Left", 39: "Right", 33: "PageUp", 34: "PageDown", 36: "Home", 35: "End", 13: "Enter", 9: "Tab", 8: "Backspace", 27: "Escape",
+    Home: "Home", End: "End", Enter: "Enter", Backspace: "Backspace", Escape: "Escape",
+    38: "Up", 40: "Down", 37: "Left", 39: "Right", 33: "PageUp", 34: "PageDown", 36: "Home", 35: "End", 13: "Enter", 8: "Backspace", 27: "Escape",
   };
   const focus = () => keys.focus({ preventScroll: true });
-
+ 
   addEventListener("keydown", (e) => {
     focus();
+    // Not used: in Second Life the viewer keeps Tab for its own windows.
+    if (e.key === "Tab" || e.keyCode === 9) { e.preventDefault(); return; }
     if (e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
     const name = NAMES[e.key] || (e.key && e.key !== "Unidentified" ? null : NAMES[e.keyCode]);
     if (!name) return;
@@ -338,9 +340,9 @@
   addEventListener("mousedown", (e) => { e.preventDefault(); focus(); });
   addEventListener("contextmenu", (e) => e.preventDefault());
   addEventListener("focus", focus);
-
+ 
   /* ---------- start ---------- */
-
+ 
   (async () => {
     document.title = CONFIG.title;
     focus();
@@ -353,3 +355,4 @@
     } else show(bootView());
   })();
 })();
+ 
